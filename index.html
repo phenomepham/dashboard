@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Offline WIOA Career Pathway Tracker for Career Navigators" />
+  <meta name="theme-color" content="#0f6cbd" />
+  <title>WIOA Career Pathway Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">W</div>
+        <div>
+          <div class="brand-title">WIOA Tracker</div>
+          <div class="brand-subtitle">Career Pathway Dashboard</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary navigation">
+        <button class="nav-item active" data-view="home"><span>▦</span> Home</button>
+        <button class="nav-item" data-view="navigator"><span>◎</span> Navigator</button>
+        <button class="nav-item" data-view="requests"><span>▣</span> Pending Requests <span id="pendingRequestNavCount" class="nav-count">0</span></button>
+        <button class="nav-item" data-view="reports"><span>↗</span> Reports</button>
+        <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="quickAddParticipantBtn" class="primary-btn full-width">⚡ Quick Add Participant</button>
+        <button id="addParticipantBtn" class="secondary-btn full-width">＋ Full Participant Form</button>
+        <div class="storage-note">Data is stored in this browser.</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Open menu">☰</button>
+          <div>
+            <h1 id="pageTitle">Participant Overview</h1>
+            <p id="pageSubtitle">See caseload status, contact risk, milestones, and upcoming exits.</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="darkModeBtn" class="icon-btn" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+          <button id="quickContactBtn" class="secondary-btn">Log Contact</button>
+          <button id="quickTaskBtn" class="secondary-btn">Add Task</button>
+        </div>
+      </header>
+
+      <!-- Home Dashboard -->
+      <section id="homeView" class="view active-view">
+        <div id="metricCards" class="metric-grid"></div>
+
+        <section class="panel filter-panel">
+          <div class="search-row">
+            <div class="search-box">
+              <span aria-hidden="true">⌕</span>
+              <input id="globalSearch" type="search" placeholder="Search name, SID, employer, provider, navigator, barrier, or program" />
+            </div>
+            <button id="toggleFiltersBtn" class="secondary-btn">Filters</button>
+            <button id="clearFiltersBtn" class="ghost-btn">Clear</button>
+          </div>
+          <div id="filterGrid" class="filter-grid collapsed">
+            <label>Program<select id="programFilter"><option value="">All programs</option></select></label>
+            <label>Career Navigator<select id="navigatorFilter"><option value="">All navigators</option></select></label>
+            <label>Status<select id="statusFilter"><option value="">All statuses</option></select></label>
+            <label>Barrier<select id="barrierFilter"><option value="">All barriers</option></select></label>
+            <label>Training<select id="trainingFilter"><option value="">Any training status</option><option value="active">Active training</option><option value="none">No active training</option></select></label>
+            <label>Activity<select id="activityFilter"><option value="">All activities</option></select></label>
+            <label>Days Since Contact<select id="contactFilter"><option value="">Any</option><option value="0-19">0–19 days</option><option value="20-29">20–29 days</option><option value="30">30 days</option><option value="31+">31+ days</option></select></label>
+            <label>Upcoming Exit<select id="exitFilter"><option value="">Any</option><option value="30">Within 30 days</option><option value="month">This month</option><option value="overdue">Past due</option></select></label>
+          </div>
+        </section>
+
+        <section class="panel participant-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Participants</h2>
+              <p id="participantCountLabel">0 participants shown</p>
+            </div>
+            <div class="panel-actions">
+              <button id="quickAddParticipantHomeBtn" class="primary-btn">⚡ Quick Add</button>
+              <button id="importParticipantsBtn" class="secondary-btn">Import</button>
+              <button id="exportParticipantsBtn" class="secondary-btn">Export CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="participantTable">
+              <thead>
+                <tr>
+                  <th data-sort="name">Participant <span>↕</span></th>
+                  <th data-sort="sid">SID <span>↕</span></th>
+                  <th data-sort="program">Program <span>↕</span></th>
+                  <th data-sort="careerNavigator">Career Navigator <span>↕</span></th>
+                  <th data-sort="daysSinceContact">Days Since Contact <span>↕</span></th>
+                  <th data-sort="status">Status <span>↕</span></th>
+                  <th data-sort="progress">Progress <span>↕</span></th>
+                  <th>Milestones</th>
+                  <th data-sort="barrierLevel">Barrier <span>↕</span></th>
+                  <th>Next Milestone</th>
+                  <th data-sort="plannedExitDate">Planned Exit <span>↕</span></th>
+                </tr>
+              </thead>
+              <tbody id="participantTableBody"></tbody>
+            </table>
+          </div>
+          <div id="emptyParticipantState" class="empty-state hidden">
+            <div class="empty-icon">◎</div>
+            <h3>No participants match the current filters</h3>
+            <p>Clear filters or add a participant.</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- Career Navigator Dashboard -->
+      <section id="navigatorView" class="view">
+        <section class="panel navigator-selector-panel">
+          <label>Career Navigator
+            <select id="navigatorDashboardSelect"></select>
+          </label>
+        </section>
+        <div id="navigatorMetricCards" class="metric-grid"></div>
+        <div class="two-column-grid">
+          <section class="panel"><div class="panel-heading"><h2>Action Queue</h2></div><div id="navigatorActionQueue" class="stack-list"></div></section>
+          <section class="panel"><div class="panel-heading"><h2>Upcoming Events</h2></div><div id="navigatorUpcoming" class="stack-list"></div></section>
+        </div>
+        <section class="panel"><div class="panel-heading"><h2>Caseload Snapshot</h2></div><div id="navigatorCaseload" class="card-grid"></div></section>
+      </section>
+
+      <!-- Pending Requests -->
+      <section id="requestsView" class="view">
+        <div id="requestMetricCards" class="metric-grid"></div>
+
+        <section class="panel filter-panel">
+          <div class="panel-heading request-heading">
+            <div>
+              <h2>Approval Request Queue</h2>
+              <p>Track participant requests from submission through approval, correction, or denial.</p>
+            </div>
+            <div class="panel-actions">
+              <button id="exportRequestsBtn" class="secondary-btn">Export CSV</button>
+              <button id="addRequestBtn" class="primary-btn">＋ Add Request</button>
+            </div>
+          </div>
+          <div class="request-filter-grid">
+            <div class="search-box request-search">
+              <span aria-hidden="true">⌕</span>
+              <input id="requestSearch" type="search" placeholder="Search participant, SID, request, provider, submitter, or approver" />
+            </div>
+            <label>Status
+              <select id="requestStatusFilter">
+                <option value="open">Open requests</option>
+                <option value="">All requests</option>
+                <option value="Pending Review">Pending Review</option>
+                <option value="Under Review">Under Review</option>
+                <option value="Needs Correction">Needs Correction</option>
+                <option value="Approved">Approved</option>
+                <option value="Denied">Denied</option>
+                <option value="Withdrawn">Withdrawn</option>
+              </select>
+            </label>
+            <label>Request Type<select id="requestTypeFilter"><option value="">All types</option></select></label>
+            <label>Career Navigator<select id="requestNavigatorFilter"><option value="">All navigators</option></select></label>
+            <label>Priority<select id="requestPriorityFilter"><option value="">All priorities</option><option>Routine</option><option>High</option><option>Urgent</option></select></label>
+            <label>Due Date<select id="requestDueFilter"><option value="">Any due date</option><option value="overdue">Overdue</option><option value="7">Due within 7 days</option><option value="30">Due within 30 days</option><option value="none">No date entered</option></select></label>
+          </div>
+        </section>
+
+        <section class="panel request-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Requests</h2>
+              <p id="requestCountLabel">0 requests shown</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="requestTable" class="request-table">
+              <thead>
+                <tr>
+                  <th>Participant</th>
+                  <th>Request</th>
+                  <th>Submitted</th>
+                  <th>Needed By</th>
+                  <th>Amount / Provider</th>
+                  <th>Status</th>
+                  <th>Priority</th>
+                  <th>Assigned Approver</th>
+                  <th>Age</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="requestTableBody"></tbody>
+            </table>
+          </div>
+          <div id="emptyRequestState" class="empty-state hidden">
+            <div class="empty-icon">▣</div>
+            <h3>No requests match the current filters</h3>
+            <p>Add a request or change the filters.</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- Reports -->
+      <section id="reportsView" class="view">
+        <section class="panel report-controls">
+          <div class="panel-heading"><div><h2>Report Builder</h2><p>Filter the participant dataset and export a report.</p></div></div>
+          <div class="filter-grid report-filter-grid">
+            <label>Career Navigator<select id="reportNavigator"><option value="">All</option></select></label>
+            <label>Program<select id="reportProgram"><option value="">All</option></select></label>
+            <label>Barrier<select id="reportBarrier"><option value="">All</option></select></label>
+            <label>Training Provider<select id="reportProvider"><option value="">All</option></select></label>
+            <label>Participant Status<select id="reportStatus"><option value="">All</option></select></label>
+            <label>Milestone<select id="reportMilestone"><option value="">All</option></select></label>
+          </div>
+          <div class="panel-actions report-actions">
+            <button id="runReportBtn" class="primary-btn">Generate Report</button>
+            <button id="reportCsvBtn" class="secondary-btn">CSV</button>
+            <button id="reportExcelBtn" class="secondary-btn">Excel</button>
+            <button id="reportPrintBtn" class="secondary-btn">Print / PDF</button>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><h2>Report Results</h2><p id="reportResultCount">0 records</p></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Name</th><th>SID</th><th>Program</th><th>Navigator</th><th>Status</th><th>Progress</th><th>Days Since Contact</th><th>Top Barrier</th><th>Provider</th><th>Exit Date</th></tr></thead><tbody id="reportTableBody"></tbody></table></div>
+        </section>
+      </section>
+
+      <!-- Settings -->
+      <section id="settingsView" class="view">
+        <div class="two-column-grid">
+          <section class="panel">
+            <div class="panel-heading"><div><h2>Data Management</h2><p>Back up, restore, or reset browser data.</p></div></div>
+            <div class="settings-actions">
+              <button id="backupJsonBtn" class="primary-btn">Download JSON Backup</button>
+              <button id="restoreJsonBtn" class="secondary-btn">Restore JSON</button>
+              <button id="resetDemoBtn" class="secondary-btn">Reload Sample Data</button>
+              <button id="clearAllDataBtn" class="danger-btn">Delete All Data</button>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-heading"><div><h2>Application Options</h2><p>Adjust behavior and display preferences.</p></div></div>
+            <div class="settings-form">
+              <label class="toggle-row"><span>Dark mode</span><input id="darkModeToggle" type="checkbox" /></label>
+              <label class="toggle-row"><span>Flash 31+ day rows</span><input id="flashOverdueToggle" type="checkbox" checked /></label>
+              <label>Organization Name<input id="organizationNameInput" type="text" value="Workforce Program" /></label>
+              <label>Default Navigator<select id="defaultNavigatorSelect"><option value="">None</option></select></label>
+              <button id="saveSettingsBtn" class="primary-btn">Save Settings</button>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <div class="panel-heading"><div><h2>Milestone Templates</h2><p>Templates are copied into new participant records and remain editable.</p></div></div>
+          <div id="templateTabs" class="tab-row"></div>
+          <div id="templateEditor" class="template-editor"></div>
+          <div class="panel-actions"><button id="addTemplateMilestoneBtn" class="secondary-btn">Add Milestone</button><button id="saveTemplateBtn" class="primary-btn">Save Template</button></div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- Participant Detail Drawer -->
+  <div id="participantDrawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="participantDrawer" class="participant-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <div class="eyebrow" id="drawerProgram">Program</div>
+        <h2 id="drawerParticipantName">Participant</h2>
+        <p id="drawerParticipantMeta">SID • Navigator</p>
+      </div>
+      <button id="closeParticipantDrawer" class="icon-btn" aria-label="Close participant dashboard">✕</button>
+    </div>
+    <div class="drawer-tabs" role="tablist">
+      <button class="drawer-tab active" data-tab="overview">Overview</button>
+      <button class="drawer-tab" data-tab="pathway">Pathway</button>
+      <button class="drawer-tab" data-tab="contacts">Contacts</button>
+      <button class="drawer-tab" data-tab="barriers">Barriers</button>
+      <button class="drawer-tab" data-tab="tasks">Tasks</button>
+      <button class="drawer-tab" data-tab="documents">Documents</button>
+    </div>
+    <div class="drawer-content">
+      <section id="drawerOverviewTab" class="drawer-tab-content active"></section>
+      <section id="drawerPathwayTab" class="drawer-tab-content"></section>
+      <section id="drawerContactsTab" class="drawer-tab-content"></section>
+      <section id="drawerBarriersTab" class="drawer-tab-content"></section>
+      <section id="drawerTasksTab" class="drawer-tab-content"></section>
+      <section id="drawerDocumentsTab" class="drawer-tab-content"></section>
+    </div>
+  </aside>
+
+  <!-- Generic Modal -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Edit</h2>
+        <button id="modalCloseBtn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <form id="modalForm">
+        <div id="modalBody" class="modal-body"></div>
+        <div class="modal-footer">
+          <button type="button" id="modalCancelBtn" class="secondary-btn">Cancel</button>
+          <button type="submit" id="modalSaveBtn" class="primary-btn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden file inputs -->
+  <input id="importFileInput" type="file" accept=".csv,.xlsx,.json" hidden />
+  <input id="restoreFileInput" type="file" accept=".json" hidden />
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
